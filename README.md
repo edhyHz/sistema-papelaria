@@ -55,9 +55,7 @@ Substituir controles manuais por uma aplicação integrada ao banco de dados, ga
 
 | Nome | GitHub |
 |---|---|
-| _Nome completo do integrante 1_ | [@edhyHz](https://github.com/edhyHz) |
-| _Nome completo do integrante 2_ | @usuario |
-| _Nome completo do integrante 3_ | @usuario |
+| Edhy Henrique de Souza Dias Machado | [@edhyHz](https://github.com/edhyHz) |
 
 ## ✅ Funcionalidades
 
