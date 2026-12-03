@@ -20,6 +20,7 @@ Sistema desktop para gerenciar uma papelaria: controle de estoque, vendas, clien
 10. [Passo a passo para execução](#-passo-a-passo-para-execução)
 11. [Usuários de teste](#-usuários-de-teste)
 12. [Decisões de modelagem](#-decisões-de-modelagem)
+13. [Permissões por perfil](#-permissões-por-perfil)
 
 ---
 
@@ -58,29 +59,25 @@ Substituir controles manuais por uma aplicação integrada ao banco de dados, ga
 | _Nome completo do integrante 2_ | @usuario |
 | _Nome completo do integrante 3_ | @usuario |
 
-> ✏️ **Preencher com todos os integrantes do grupo.**
-
 ## ✅ Funcionalidades
 
 - [x] Login de usuário (senha armazenada como hash SHA-256)
 - [x] Tela principal com dashboard (indicadores, atalhos e últimas vendas)
 - [x] CRUD de clientes
+- [x] CRUD de produtos
+- [x] CRUD de fornecedores
+- [x] CRUD de categorias
+- [x] CRUD de usuários
 - [x] Pesquisa de clientes (por nome ou CPF)
 - [x] Pesquisa de produtos e filtro por categoria
 - [x] Registro de venda com carrinho
 - [x] Cálculo automático do valor total da venda
 - [x] Baixa automática no estoque após a venda (com transação e rollback)
-- [x] Registro da movimentação de estoque (saída) em cada venda
+- [x] Movimentação de estoque: saída automática em cada venda e entrada/saída manual
 - [x] Consulta de produtos com estoque baixo
 - [x] Histórico e relatório de vendas por período
+- [x] Controle de permissões por perfil (ADMIN, VENDEDOR e ESTOQUISTA)
 - [x] Tema visual personalizado (identidade de papelaria)
-- [ ] CRUD de produtos
-- [ ] CRUD de fornecedores
-- [ ] CRUD de categorias
-- [ ] CRUD de usuários
-- [ ] Movimentação manual de estoque (entrada e saída)
-
-> ✏️ Marcar as funcionalidades restantes conforme o grupo for concluindo.
 
 ## 🗄 Modelo do banco de dados
 
@@ -150,11 +147,10 @@ O MER e o modelo físico completos estão em [`Docs/Modelagem.pdf`](Docs/Modelag
 Papelaria/
 ├── Papelaria.sln
 ├── README.md
-├── Docs/                       # PDF das modelagens e screenshots
-│   └── screenshots/
+├── Docs/                       # PDF das modelagens (MER + modelo físico)
 └── Papelaria.App/
-    ├── Models/                 # Classes de domínio (Usuario, Cliente, ItemVenda)
-    ├── DAO/                    # Acesso a dados (UsuarioDAO, ClienteDAO, ProdutoDAO, VendaDAO, RelatorioDAO)
+    ├── Models/                 # Usuario, Cliente, Produto, Categoria, Fornecedor, ItemVenda
+    ├── DAO/                    # UsuarioDAO, ClienteDAO, ProdutoDAO, CategoriaDAO, FornecedorDAO, VendaDAO, MovimentacaoDAO, RelatorioDAO
     ├── Forms/                  # Formulários Windows Forms
     ├── Database/               # Classe de conexão e script SQL (papelaria.sql)
     ├── Utils/                  # Hash, sessão, tema visual e atalhos de interface
@@ -258,9 +254,21 @@ A massa de teste também inclui 7 categorias, 10 produtos, 3 clientes, 3 fornece
 - **`ON DELETE CASCADE` apenas em itens dependentes** (itens da venda, itens do pedido, estoque), preservando o histórico das tabelas principais.
 - **Normalização:** modelo em 3ª forma normal, sem dados repetidos entre tabelas (categorias, fornecedores e clientes referenciados por chave estrangeira).
 - **Transação na venda:** `VendaDAO.Registrar` grava a venda, os itens, a baixa de estoque e a movimentação em uma única transação, com trava (`SELECT ... FOR UPDATE`) e **rollback** em caso de falha ou estoque insuficiente.
+- **Transação na movimentação manual e no cadastro de produto:** `MovimentacaoDAO.Registrar` e `ProdutoDAO.Inserir` também usam transação, mantendo estoque e histórico sempre consistentes.
+- **Inativação em vez de exclusão:** produtos e usuários com histórico (vendas ou movimentações) não podem ser excluídos; são desativados, preservando a integridade dos registros.
 - **SQL parametrizado** em todas as consultas, evitando SQL Injection.
 - **Senhas com hash SHA-256**, sem armazenar texto puro no banco.
 - **Escalabilidade e manutenção:** camadas separadas (Model, DAO, Forms, conexão), nomenclatura padronizada e índices nas colunas mais pesquisadas (nome de cliente, nome de produto e data de venda).
+
+## 🔐 Permissões por perfil
+
+O menu do sistema é habilitado de acordo com o perfil do usuário logado. Opções sem permissão ficam acinzentadas.
+
+| Perfil | Acessa |
+|---|---|
+| ADMIN | Tudo, incluindo o cadastro de usuários |
+| VENDEDOR | Clientes, nova venda, histórico de vendas e estoque baixo |
+| ESTOQUISTA | Cadastros (exceto usuários), movimentação de estoque, histórico de vendas e estoque baixo |
 
 ---
 
