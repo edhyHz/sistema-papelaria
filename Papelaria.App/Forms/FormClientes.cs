@@ -5,10 +5,7 @@ using Papelaria.App.Utils;
 
 namespace Papelaria.App.Forms;
 
-/// <summary>
-/// CRUD de clientes + pesquisa.
-/// Este formulário serve de MODELO para os CRUDs de Produtos, Fornecedores, Categorias e Usuários.
-/// </summary>
+/// <summary>CRUD de clientes + pesquisa.</summary>
 public class FormClientes : Form
 {
     private readonly ClienteDAO dao = new();
@@ -22,11 +19,12 @@ public class FormClientes : Form
     private readonly TextBox txtEndereco = UI.Campo(500, 45, 300);
 
     private int idSelecionado = 0; // 0 = novo cadastro
+    private bool suprimir = false; // evita preencher os campos enquanto a grade é recarregada
 
     public FormClientes()
     {
         Text = "Cadastro de Clientes";
-        Size = new Size(900, 600);
+        Size = new Size(900, 640);
         StartPosition = FormStartPosition.CenterParent;
         UI.ConfigurarGrid(grid);
 
@@ -40,7 +38,7 @@ public class FormClientes : Form
         var btnNovo = UI.Botao("Novo", 80, 115);
         var btnSalvar = UI.Botao("Salvar", 180, 115);
         var btnExcluir = UI.Botao("Excluir", 280, 115);
-        btnNovo.Click += (s, e) => Limpar();
+        btnNovo.Click += (s, e) => LimparCampos();
         btnSalvar.Click += (s, e) => Salvar();
         btnExcluir.Click += (s, e) => Excluir();
 
@@ -56,18 +54,33 @@ public class FormClientes : Form
         });
 
         grid.SelectionChanged += (s, e) => SelecionarLinha();
-        Controls.AddRange(new Control[] { grid, pnlBottom, pnlTop });
+        Controls.AddRange(new Control[] { grid, pnlBottom, pnlTop, Tema.Cabecalho("Cadastro de Clientes") });
+        Tema.Aplicar(this);
         Load += (s, e) => Carregar();
     }
 
     private void Carregar()
     {
-        try { grid.DataSource = dao.Listar(txtBusca.Text.Trim()); }
-        catch (Exception ex) { UI.Erro("Erro ao carregar clientes:\n" + ex.Message); }
+        suprimir = true;
+        try
+        {
+            grid.DataSource = dao.Listar(txtBusca.Text.Trim());
+            if (grid.Columns["Endereco"] != null) grid.Columns["Endereco"]!.HeaderText = "Endereço";
+        }
+        catch (Exception ex)
+        {
+            UI.Erro("Erro ao carregar clientes:\n" + ex.Message);
+        }
+        finally
+        {
+            suprimir = false;
+        }
+        LimparCampos();
     }
 
     private void SelecionarLinha()
     {
+        if (suprimir) return;
         if (grid.CurrentRow?.DataBoundItem is not Cliente c) return;
         idSelecionado = c.Id;
         txtNome.Text = c.Nome;
@@ -77,17 +90,19 @@ public class FormClientes : Form
         txtEndereco.Text = c.Endereco ?? "";
     }
 
-    private void Limpar()
+    private void LimparCampos()
     {
+        suprimir = true;
         idSelecionado = 0;
         txtNome.Clear(); txtCpf.Clear(); txtEmail.Clear(); txtTelefone.Clear(); txtEndereco.Clear();
+        grid.CurrentCell = null;
         grid.ClearSelection();
+        suprimir = false;
         txtNome.Focus();
     }
 
     private void Salvar()
     {
-        // Validações
         if (string.IsNullOrWhiteSpace(txtNome.Text))
         {
             UI.Aviso("O nome é obrigatório.");
@@ -113,7 +128,6 @@ public class FormClientes : Form
         {
             if (c.Id == 0) dao.Inserir(c); else dao.Atualizar(c);
             Carregar();
-            Limpar();
         }
         catch (MySqlException ex) when (ex.Number == 1062) // chave duplicada
         {
@@ -135,7 +149,6 @@ public class FormClientes : Form
         {
             dao.Excluir(idSelecionado);
             Carregar();
-            Limpar();
         }
         catch (MySqlException ex) when (ex.Number == 1451) // possui vendas vinculadas
         {

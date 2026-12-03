@@ -15,5 +15,7 @@ public class FormGrade : Form
         var grid = new DataGridView { Dock = DockStyle.Fill, DataSource = dados };
         UI.ConfigurarGrid(grid);
         Controls.Add(grid);
+        Controls.Add(Tema.Cabecalho(titulo));
+        Tema.Aplicar(this);
     }
 }

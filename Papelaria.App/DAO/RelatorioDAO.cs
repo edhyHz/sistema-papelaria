@@ -53,4 +53,25 @@ public class RelatorioDAO
         da.Fill(dt);
         return dt;
     }
+
+    /// <summary>As vendas mais recentes, para o painel principal.</summary>
+    public DataTable UltimasVendas(int quantidade = 8)
+    {
+        const string sql = @"SELECT v.id_venda AS Venda, v.data_venda AS Data,
+                                    IFNULL(c.nome, '(sem cliente)') AS Cliente,
+                                    u.nome AS Vendedor, v.forma_pagamento AS Pagamento,
+                                    v.valor_total AS Total
+                             FROM vendas v
+                             LEFT JOIN clientes c ON c.id_cliente = v.id_cliente
+                             JOIN usuarios u      ON u.id_usuario = v.id_usuario
+                             ORDER BY v.data_venda DESC, v.id_venda DESC
+                             LIMIT @n";
+
+        using var con = Conexao.Criar();
+        using var da = new MySqlDataAdapter(sql, con);
+        da.SelectCommand!.Parameters.AddWithValue("@n", quantidade);
+        var dt = new DataTable();
+        da.Fill(dt);
+        return dt;
+    }
 }

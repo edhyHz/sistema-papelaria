@@ -1,3 +1,4 @@
+using System.Data;
 using Papelaria.App.DAO;
 using Papelaria.App.Utils;
 
@@ -28,7 +29,9 @@ public class FormHistoricoVendas : Form
         pnlTop.Controls.AddRange(new Control[] { UI.Rotulo("De:", 10, 10), dtpDe, UI.Rotulo("Até:", 165, 10), dtpAte, btn });
 
         // grid primeiro, depois os painéis de borda (ordem do Dock)
-        Controls.AddRange(new Control[] { grid, lblTotal, pnlTop });
+        Controls.AddRange(new Control[] { grid, lblTotal, pnlTop, Tema.Cabecalho("Histórico de Vendas") });
+        lblTotal.ForeColor = Tema.Tinta;
+        Tema.Aplicar(this);
         Load += (s, e) => Carregar();
     }
 
@@ -38,6 +41,7 @@ public class FormHistoricoVendas : Form
         {
             var dt = new RelatorioDAO().HistoricoVendas(dtpDe.Value, dtpAte.Value);
             grid.DataSource = dt;
+            if (grid.Columns["Total"] != null) grid.Columns["Total"]!.DefaultCellStyle.Format = "C2";
             decimal total = dt.AsEnumerable().Sum(r => r.Field<decimal>("Total"));
             lblTotal.Text = $"{dt.Rows.Count} venda(s) - Total: {total:C2}   ";
         }

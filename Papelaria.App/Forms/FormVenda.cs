@@ -17,7 +17,7 @@ public class FormVenda : Form
     private readonly ComboBox cmbCategoria = new() { Left = 340, Top = 10, Width = 180, DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly DataGridView gridProdutos = new() { Dock = DockStyle.Top, Height = 190 };
     private readonly DataGridView gridCarrinho = new() { Dock = DockStyle.Fill };
-    private readonly NumericUpDown numQtd = new() { Left = 80, Top = 8, Width = 60, Minimum = 1, Maximum = 9999, Value = 1 };
+    private readonly NumericUpDown numQtd = new() { Left = 115, Top = 9, Width = 80, Minimum = 1, Maximum = 9999, Value = 1, TextAlign = HorizontalAlignment.Center };
     private readonly ComboBox cmbCliente = new() { Left = 70, Top = 10, Width = 220, DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ComboBox cmbPagamento = new() { Left = 440, Top = 10, Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly Label lblTotal = new() { Left = 620, Top = 8, AutoSize = true, Font = new Font("Segoe UI", 14, FontStyle.Bold), Text = "Total: R$ 0,00" };
@@ -27,7 +27,7 @@ public class FormVenda : Form
     public FormVenda()
     {
         Text = "Nova Venda";
-        Size = new Size(900, 650);
+        Size = new Size(950, 720);
         StartPosition = FormStartPosition.CenterParent;
         UI.ConfigurarGrid(gridProdutos);
         UI.ConfigurarGrid(gridCarrinho);
@@ -45,12 +45,12 @@ public class FormVenda : Form
         });
 
         // --- adicionar/remover item ---
-        var btnAdd = UI.Botao("Adicionar", 160, 6);
-        var btnRem = UI.Botao("Remover item", 260, 6, 110);
+        var btnAdd = UI.Botao("Adicionar", 215, 8);
+        var btnRem = UI.Botao("Remover item", 325, 8, 120);
         btnAdd.Click += (s, e) => AdicionarItem();
         btnRem.Click += (s, e) => RemoverItem();
-        var pnlAdd = new Panel { Dock = DockStyle.Top, Height = 40 };
-        pnlAdd.Controls.AddRange(new Control[] { UI.Rotulo("Quantidade:", 10, 6), numQtd, btnAdd, btnRem });
+        var pnlAdd = new Panel { Dock = DockStyle.Top, Height = 48 };
+        pnlAdd.Controls.AddRange(new Control[] { UI.Rotulo("Quantidade:", 10, 9), numQtd, btnAdd, btnRem });
 
         // --- rodapé: cliente, pagamento, total, finalizar ---
         cmbPagamento.Items.AddRange(new object[] { "DINHEIRO", "CARTAO_DEBITO", "CARTAO_CREDITO", "PIX" });
@@ -67,9 +67,11 @@ public class FormVenda : Form
         });
 
         // Ordem: Fill primeiro; depois bordas de baixo pra cima / de cima pra baixo
-        Controls.AddRange(new Control[] { gridCarrinho, pnlRodape, pnlAdd, gridProdutos, pnlFiltro });
+        Controls.AddRange(new Control[] { gridCarrinho, pnlRodape, pnlAdd, gridProdutos, pnlFiltro, Tema.Cabecalho("Nova Venda") });
+        Tema.Aplicar(this);
+        lblTotal.ForeColor = Tema.Verde;
 
-        Load += (s, e) => CarregarTudo();
+        Load += (s, e) => { CarregarTudo(); FormatarCarrinho(); };
     }
 
     private void CarregarTudo()
@@ -100,11 +102,34 @@ public class FormVenda : Form
         {
             int idCat = cmbCategoria.SelectedValue is int v ? v : 0;
             gridProdutos.DataSource = produtoDao.Listar(txtBusca.Text.Trim(), idCat);
+            FormatarProdutos();
         }
         catch (Exception ex)
         {
             UI.Erro("Erro ao pesquisar produtos:\n" + ex.Message);
         }
+    }
+
+    // Títulos amigáveis nas colunas
+    private void FormatarProdutos()
+    {
+        if (gridProdutos.Columns.Count == 0) return;
+        gridProdutos.Columns["id_produto"]!.HeaderText = "Código";
+        gridProdutos.Columns["nome"]!.HeaderText = "Produto";
+        gridProdutos.Columns["categoria"]!.HeaderText = "Categoria";
+        gridProdutos.Columns["preco_venda"]!.HeaderText = "Preço";
+        gridProdutos.Columns["preco_venda"]!.DefaultCellStyle.Format = "C2";
+        gridProdutos.Columns["quantidade"]!.HeaderText = "Estoque";
+    }
+
+    private void FormatarCarrinho()
+    {
+        if (gridCarrinho.Columns.Count == 0) return;
+        gridCarrinho.Columns["IdProduto"]!.Visible = false;
+        gridCarrinho.Columns["Nome"]!.HeaderText = "Produto";
+        gridCarrinho.Columns["PrecoUnitario"]!.HeaderText = "Preço unit.";
+        gridCarrinho.Columns["PrecoUnitario"]!.DefaultCellStyle.Format = "C2";
+        gridCarrinho.Columns["Subtotal"]!.DefaultCellStyle.Format = "C2";
     }
 
     private void AdicionarItem()
